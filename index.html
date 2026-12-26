@@ -1,548 +1,401 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ORION // BLACKSITE CONSOLE</title>
-  <style>
-    :root {
-      --bg: #05070a;
-      --panel: rgba(9, 13, 19, 0.92);
-      --panel-2: #0d121a;
-      --border: rgba(239, 68, 68, 0.28);
-      --border-soft: rgba(148, 163, 184, 0.16);
-      --text: #dce6f2;
-      --muted: #6e7d91;
-      --crimson: #ef4444;
-      --crimson-glow: rgba(239, 68, 68, 0.35);
-      --signal: #22c55e;
-      --amber: #f59e0b;
-      --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-
-    * { box-sizing: border-box; }
-
-    html, body {
-      margin: 0;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--mono);
-      overflow: hidden;
-    }
-
-    /* Tactical grid + CRT scanlines */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background-image:
-        linear-gradient(to right, rgba(239, 68, 68, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(239, 68, 68, 0.04) 1px, transparent 1px),
-        radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.14), transparent 58%);
-      background-size: 36px 36px, 36px 36px, 100% 100%;
-    }
-
-    body::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 2;
-      background: repeating-linear-gradient(
-        to bottom,
-        rgba(0, 0, 0, 0) 0px,
-        rgba(0, 0, 0, 0) 2px,
-        rgba(0, 0, 0, 0.24) 3px,
-        rgba(0, 0, 0, 0.24) 4px
-      );
-    }
-
-    .app {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-    }
-
-    /* Top classified bar */
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 16px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      box-shadow: 0 0 28px rgba(239, 68, 68, 0.08);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      letter-spacing: 0.14em;
-      font-size: 12px;
-      text-transform: uppercase;
-    }
-
-    .pulse {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--crimson);
-      box-shadow: 0 0 10px var(--crimson), 0 0 22px var(--crimson-glow);
-      animation: blink 1.6s infinite;
-    }
-
-    .pulse.live {
-      background: var(--signal);
-      box-shadow: 0 0 10px var(--signal), 0 0 22px rgba(34, 197, 94, 0.45);
-    }
-
-    @keyframes blink {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.82); }
-    }
-
-    .tag {
-      border: 1px solid rgba(239, 68, 68, 0.55);
-      color: #fca5a5;
-      background: rgba(239, 68, 68, 0.12);
-      padding: 2px 7px;
-      font-size: 10px;
-      letter-spacing: 0.16em;
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    label.inline {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    input, select, button {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--text);
-      background: var(--panel-2);
-      border: 1px solid var(--border-soft);
-      border-radius: 2px;
-      padding: 7px 10px;
-      outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--crimson);
-      box-shadow: 0 0 0 1px var(--crimson-glow);
-    }
-
-    button {
-      cursor: pointer;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      font-weight: 600;
-    }
-
-    button.ghost:hover {
-      border-color: rgba(239, 68, 68, 0.6);
-      color: #fff;
-    }
-
-    button.danger {
-      background: rgba(185, 28, 28, 0.22);
-      border-color: rgba(239, 68, 68, 0.7);
-      color: #fecaca;
-    }
-
-    button.danger:hover {
-      background: rgba(220, 38, 38, 0.38);
-      box-shadow: 0 0 14px var(--crimson-glow);
-    }
-
-    button.primary {
-      background: #991b1b;
-      border-color: var(--crimson);
-      color: #fff;
-      padding: 10px 18px;
-    }
-
-    button.primary:hover:not(:disabled) {
-      background: #dc2626;
-      box-shadow: 0 0 18px var(--crimson-glow);
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    /* Telemetry strip */
-    .telemetry {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 6px 16px;
-      font-size: 11px;
-      color: var(--muted);
-      background: rgba(5, 7, 10, 0.85);
-      border-bottom: 1px solid var(--border-soft);
-    }
-
-    .telemetry strong { color: #fca5a5; font-weight: 600; }
-
-    /* Feed */
-    main#chat {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px 18px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .msg {
-      position: relative;
-      max-width: 960px;
-      width: fit-content;
-      min-width: 220px;
-      padding: 12px 14px;
-      border-radius: 2px;
-      line-height: 1.55;
-      font-size: 13px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .msg::before {
-      display: block;
-      font-size: 10px;
-      letter-spacing: 0.16em;
-      margin-bottom: 6px;
-      opacity: 0.78;
-    }
-
-    .msg.user {
-      align-self: flex-end;
-      background: rgba(127, 29, 29, 0.22);
-      border: 1px solid rgba(239, 68, 68, 0.55);
-      box-shadow: inset 3px 0 0 var(--crimson);
-    }
-
-    .msg.user::before {
-      content: "OPERATOR // DIRECTIVE";
-      color: #fca5a5;
-    }
-
-    .msg.assistant {
-      align-self: flex-start;
-      width: 100%;
-      background: rgba(10, 15, 22, 0.94);
-      border: 1px solid rgba(34, 197, 94, 0.25);
-      box-shadow: inset 3px 0 0 var(--signal);
-    }
-
-    .msg.assistant::before {
-      content: "ORION // DECRYPTED STREAM";
-      color: #86efac;
-    }
-
-    .thumbs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .thumbs img {
-      max-height: 110px;
-      border: 1px solid rgba(239, 68, 68, 0.5);
-      background: #000;
-    }
-
-    /* Composer */
-    footer {
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .composer-row {
-      display: flex;
-      gap: 10px;
-      align-items: stretch;
-    }
-
-    textarea {
-      flex: 1;
-      min-height: 58px;
-      max-height: 200px;
-      resize: vertical;
-      background: #06090e;
-      color: #f1f5f9;
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      border-radius: 2px;
-      padding: 10px 12px;
-      font-family: var(--mono);
-      font-size: 13px;
-    }
-
-    .file-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    input[type="file"] {
-      max-width: 280px;
-      padding: 4px 6px;
-      font-size: 11px;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORION // Local Console</title>
+<style>
+:root{--bg:#060816;--glass:rgba(17,22,45,.66);--line:rgba(140,160,255,.16);--text:#e6ebff;--muted:#8b95bd;--cyan:#4de8ff;--violet:#9d7bff;--red:#ff6b81;--green:#4dffb0;
+  --sans:Inter,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.6 var(--sans)}
+body::before{content:"";position:fixed;inset:-20%;pointer-events:none;background:
+  radial-gradient(circle at 20% 20%,rgba(77,232,255,.13),transparent 35%),
+  radial-gradient(circle at 80% 75%,rgba(157,123,255,.18),transparent 40%);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4%,-3%) scale(1.06)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+button,input,select,textarea{font:inherit;color:inherit;background:rgba(10,14,32,.8);border:1px solid var(--line);border-radius:9px;padding:6px 10px;outline:none}
+button{cursor:pointer;transition:.15s}
+button:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 14px rgba(77,232,255,.25)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{border-color:var(--cyan)!important;box-shadow:0 0 0 2px rgba(77,232,255,.3)}
+.primary{background:linear-gradient(120deg,#1bbbd8,#7b54ef);border:0;font-weight:600}
+#app{position:relative;display:flex;height:100vh;height:100dvh;gap:12px;padding:12px}
+aside,.pane{background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(18px)}
+aside{width:250px;flex:none;display:flex;flex-direction:column;gap:10px;padding:14px}
+.logo{font:700 18px var(--mono);letter-spacing:.35em;background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+#list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:5px}
+.item{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;border:1px solid transparent;cursor:pointer}
+.item:hover{background:rgba(140,160,255,.08)}
+.item.open{border-color:var(--line);background:rgba(157,123,255,.14)}
+.item span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item button,.icon{background:none;border:0;padding:2px 7px;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:#465080;flex:none}
+.dot.live{background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1s infinite alternate}
+.dot.new{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+@keyframes pulse{to{opacity:.3}}
+aside label{font-size:12px;color:var(--muted)}
+aside input{width:100%}
+#conn{font-size:12px;color:var(--muted)}
+#deck{flex:1;display:flex;gap:12px;min-width:0;overflow-x:auto}
+.pane{flex:1;min-width:340px;display:flex;flex-direction:column;overflow:hidden}
+.pane.active{border-color:rgba(77,232,255,.5);box-shadow:0 0 30px rgba(77,232,255,.08)}
+.head,.foot{display:flex;gap:8px;align-items:center;padding:10px 12px}
+.head{border-bottom:1px solid var(--line)}
+.head select{flex:1;min-width:0}
+.opts{padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.opts summary{cursor:pointer}
+.opts textarea{width:100%;margin-top:6px}
+.opts input{width:80px;margin-left:6px}
+.feed{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.empty{margin:auto;text-align:center;color:var(--muted)}
+.msg{max-width:92%;padding:11px 14px;border-radius:14px;border:1px solid var(--line);overflow-wrap:anywhere;flex:none}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,rgba(27,187,216,.17),rgba(123,84,239,.24));white-space:pre-wrap}
+.msg.assistant{align-self:flex-start;width:100%;max-width:100%;background:rgba(9,13,30,.72)}
+.msg img{max-height:120px;max-width:100%;border-radius:8px;display:block;margin-top:8px}
+.md p,.md ul,.md ol,.md h3,.md blockquote{margin:0 0 9px}
+.md blockquote{border-left:3px solid var(--violet);padding-left:10px;color:var(--muted)}
+.md code{font:12.5px var(--mono);background:rgba(140,160,255,.14);border-radius:5px;padding:1px 5px}
+.code{margin:8px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#03050e}
+.code div{display:flex;justify-content:space-between;padding:3px 10px;font:11px var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}
+.code pre{margin:0;padding:11px;overflow:auto}
+.code pre code{background:none;padding:0}
+.meta{display:flex;gap:10px;align-items:center;margin-top:6px;font:11px var(--mono);color:var(--muted)}
+.err{color:var(--red)}
+.think{color:var(--muted);font-size:12px;white-space:pre-wrap;margin-bottom:8px}
+.foot{border-top:1px solid var(--line);align-items:flex-end}
+.foot textarea{flex:1;min-width:0;resize:none;max-height:180px}
+.thumbs{display:flex;gap:6px;padding:0 12px;flex-wrap:wrap}
+.thumbs img{height:52px;border-radius:7px;cursor:pointer;margin-top:8px}
+@media(max-width:760px){#app{flex-direction:column;padding:6px}aside{width:100%;max-height:45vh;overflow:auto;gap:6px;padding:8px}#list{flex:none;max-height:92px}aside label{display:flex;gap:8px;align-items:center;white-space:nowrap}.pane:not(.active){display:none}.pane{min-width:0}}
+</style>
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <span id="pulse" class="pulse"></span>
-        <span>ORION // BLACKSITE</span>
-        <span class="tag">EYES ONLY</span>
-      </div>
+<div id="app">
+  <aside>
+    <div class="logo">ORION</div>
+    <button class="primary" id="newBtn">+ New window <small>(Alt+N)</small></button>
+    <div id="list"></div>
+    <label>Ollama host<input id="host" value="http://127.0.0.1:11434"></label>
+    <button id="scan">Scan models</button>
+    <div id="conn" role="status"></div>
+  </aside>
+  <main id="deck"></main>
+</div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const MAX_PANES = 3;
+let chats = [], open = [], active = null, models = [], db = null;
+const views = new Map(), runs = new Map(), unread = new Set();
 
-      <div class="controls">
-        <label class="inline">Host
-          <input id="baseUrl" value="http://127.0.0.1:11434" size="22" />
-        </label>
-        <button id="refreshBtn" class="ghost" type="button">Scan Models</button>
-        <select id="modelSelect"><option value="">No models loaded</option></select>
-        <button id="stopBtn" class="danger" type="button" disabled>Abort</button>
-        <button id="clearBtn" class="ghost" type="button">Wipe</button>
-      </div>
-    </header>
+/* ---------- storage: one record per chat ---------- */
+function openDB() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open("orion", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("chats", { keyPath: "id" });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res(null);
+    } catch { res(null); }
+  });
+}
+const store = mode => db.transaction("chats", mode).objectStore("chats");
+const save = c => { if (db && chats.includes(c)) try { store("readwrite").put(c); } catch (e) { console.warn(e); } };
+const loadAll = () => new Promise(res => {
+  if (!db) return res([]);
+  const r = store("readonly").getAll();
+  r.onsuccess = () => res(r.result); r.onerror = () => res([]);
+});
 
-    <div class="telemetry">
-      <div>STATUS: <strong id="status">STANDBY</strong></div>
-      <div>CHUNKS: <strong id="chunks">0</strong> &nbsp;|&nbsp; LATENCY: <strong id="latency">--</strong></div>
-    </div>
+/* ---------- safe Markdown: everything is escaped before tags are added ---------- */
+const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inline = s => s.split(/(`[^`\n]+`)/).map((p, i) => i % 2
+  ? `<code>${esc(p.slice(1, -1))}</code>`
+  : esc(p).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")).join("");
+function markdown(src) {
+  const out = [], lines = src.split("\n");
+  let para = [], list = null;
+  const flush = () => {
+    if (para.length) out.push(`<p>${para.map(inline).join("<br>")}</p>`);
+    if (list) out.push(`<${list.tag}>${list.items.map(t => `<li>${inline(t)}</li>`).join("")}</${list.tag}>`);
+    para = []; list = null;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    let m;
+    if ((m = l.match(/^\s*(`{3,})\s*([^`]*)$/))) {
+      flush();
+      const code = [], end = new RegExp("^\\s*`{" + m[1].length + ",}\\s*$");
+      while (++i < lines.length && !end.test(lines[i])) code.push(lines[i]);
+      out.push(`<div class="code"><div><span>${esc(m[2] || "code")}</span><button class="icon copycode">Copy</button></div><pre><code>${esc(code.join("\n"))}</code></pre></div>`);
+    } else if ((m = l.match(/^#{1,6}\s+(.*)/))) { flush(); out.push(`<h3>${inline(m[1])}</h3>`); }
+    else if ((m = l.match(/^>\s?(.*)/))) { flush(); out.push(`<blockquote>${inline(m[1])}</blockquote>`); }
+    else if ((m = l.match(/^\s*(?:([-*+])|\d+\.)\s+(.*)/))) {
+      const tag = m[1] ? "ul" : "ol";
+      if (para.length || (list && list.tag !== tag)) flush();
+      (list ||= { tag, items: [] }).items.push(m[2]);
+    } else if (!l.trim()) flush();
+    else { if (list) flush(); para.push(l); }
+  }
+  flush();
+  return out.join("");
+}
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = make("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+  const old = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = old, 1000);
+}
 
-    <main id="chat"></main>
+/* ---------- connection ---------- */
+const base = () => $("#host").value.trim().replace(/\/+$/, "");
+async function scan() {
+  $("#conn").textContent = "Scanning…";
+  try {
+    const r = await fetch(base() + "/api/tags");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    models = ((await r.json()).models || []).map(m => m.name);
+    $("#conn").textContent = `● Online · ${models.length} model(s)`;
+    try { localStorage.setItem("orion.host", $("#host").value); } catch {}
+  } catch (e) { models = []; $("#conn").textContent = "○ Can't reach Ollama: " + e.message; }
+  views.forEach((v, id) => fillModels(chats.find(c => c.id === id), v));
+}
+function fillModels(c, v) {
+  const names = c.model && !models.includes(c.model) ? [c.model, ...models] : models;
+  v.model.replaceChildren(...(names.length ? names.map(n => new Option(n, n)) : [new Option("No models", "")]));
+  if (!c.model && models[0]) c.model = models[0];
+  v.model.value = c.model;
+}
 
-    <footer>
-      <div id="preview" class="thumbs"></div>
-      <div class="file-wrap">
-        <input id="imageInput" type="file" accept="image/*" multiple />
-        <span>ENTER = TRANSMIT &nbsp;/&nbsp; SHIFT+ENTER = NEWLINE</span>
-      </div>
-      <div class="composer-row">
-        <textarea id="prompt" placeholder="Enter directive, payload analysis request, or code block..."></textarea>
-        <button id="sendBtn" class="primary" type="button">Execute</button>
-      </div>
-    </footer>
-  </div>
+/* ---------- windows ---------- */
+function newChat() {
+  const c = { id: uid(), title: "New chat", model: chats.find(x => x.id === active)?.model || models[0] || "", system: "", temp: 0.7, messages: [], updated: Date.now() };
+  chats.unshift(c); save(c); show(c.id, true);
+}
+function show(id, beside) {
+  if (!open.includes(id)) {
+    if (!open.length) open = [id];
+    else if (beside) { open.push(id); if (open.length > MAX_PANES) open.shift(); }
+    else open[Math.max(0, open.indexOf(active))] = id;
+  }
+  active = id; unread.delete(id); layout();
+  views.get(id).input.focus();
+}
+function hide(id) {
+  open = open.filter(x => x !== id);
+  if (active === id) active = open.at(-1) || null;
+  layout();
+}
+function remove(c) {
+  if (!confirm(`Delete "${c.title}"?`)) return;
+  runs.get(c.id)?.abort();
+  chats = chats.filter(x => x !== c);
+  if (db) store("readwrite").delete(c.id);
+  views.delete(c.id);
+  hide(c.id);
+  if (!chats.length) newChat(); else if (!open.length) show(chats[0].id);
+}
+function layout() {
+  const deck = $("#deck");
+  const wanted = open.map(id => {
+    const c = chats.find(x => x.id === id);
+    if (!views.has(id)) { views.set(id, buildPane(c)); renderFeed(c); }
+    return views.get(id);
+  });
+  [...deck.children].forEach(el => { if (!wanted.some(v => v.root === el)) el.remove(); });
+  wanted.forEach((v, i) => {
+    if (deck.children[i] !== v.root) { deck.insertBefore(v.root, deck.children[i] || null); if (v.stick) v.feed.scrollTop = v.feed.scrollHeight; }
+    v.root.classList.toggle("active", open[i] === active);
+  });
+  sidebar();
+}
+function sidebar() {
+  $("#list").replaceChildren(...chats.map(c => {
+    const row = make("div", "item" + (open.includes(c.id) ? " open" : ""));
+    row.tabIndex = 0;
+    const dot = make("i", "dot" + (runs.has(c.id) ? " live" : unread.has(c.id) ? " new" : ""));
+    const split = make("button", "", "◫"), del = make("button", "", "✕");
+    split.title = "Open side by side"; del.title = "Delete chat";
+    split.onclick = e => { e.stopPropagation(); show(c.id, true); };
+    del.onclick = e => { e.stopPropagation(); remove(c); };
+    row.onclick = () => show(c.id);
+    row.onkeydown = e => { if (e.key === "Enter" && e.target === row) show(c.id); };
+    row.append(dot, make("span", "", c.title), split, del);
+    return row;
+  }));
+}
 
-  <script>
-    const baseUrlEl = document.getElementById("baseUrl");
-    const modelSelect = document.getElementById("modelSelect");
-    const chatEl = document.getElementById("chat");
-    const promptEl = document.getElementById("prompt");
-    const imageInput = document.getElementById("imageInput");
-    const previewEl = document.getElementById("preview");
-    const statusEl = document.getElementById("status");
-    const chunksEl = document.getElementById("chunks");
-    const latencyEl = document.getElementById("latency");
-    const pulseEl = document.getElementById("pulse");
-    const sendBtn = document.getElementById("sendBtn");
-    const stopBtn = document.getElementById("stopBtn");
-
-    const history = [];
-    let pendingImages = [];
-    let activeController = null;
-
-    const cleanBase = () => baseUrlEl.value.trim().replace(/\/+$/, "");
-
-    function setState(label, live = false) {
-      statusEl.textContent = label;
-      pulseEl.classList.toggle("live", live);
+/* ---------- pane ---------- */
+function buildPane(c) {
+  const root = make("section", "pane");
+  root.innerHTML = `<div class="head"><select aria-label="Model"></select><button class="export" title="Export as Markdown">⇩</button><button class="close" title="Close window (chat keeps running)">✕</button></div>
+    <details class="opts"><summary>Instructions & settings</summary><textarea class="system" rows="2" placeholder="System prompt"></textarea><label>Temperature<input class="temp" type="number" min="0" max="2" step="0.1"></label></details>
+    <div class="feed"></div><div class="thumbs"></div>
+    <div class="foot"><button class="attach" title="Attach images">＋</button><input type="file" accept="image/*" multiple hidden><textarea class="input" rows="2" placeholder="Message… (Shift+Enter for a new line)"></textarea><button class="primary send">Send</button></div>`;
+  const v = { root, feed: $(".feed", root), input: $(".input", root), model: $("select", root), send: $(".send", root), thumbs: $(".thumbs", root), images: [], stick: true };
+  const file = $("input[type=file]", root);
+  fillModels(c, v);
+  $(".system", root).value = c.system; $(".temp", root).value = c.temp;
+  $(".system", root).onchange = e => { c.system = e.target.value; save(c); };
+  $(".temp", root).onchange = e => { const n = parseFloat(e.target.value); c.temp = Number.isFinite(n) ? Math.min(2, Math.max(0, n)) : 0.7; e.target.value = c.temp; save(c); };
+  v.model.onchange = () => { c.model = v.model.value; save(c); };
+  root.addEventListener("focusin", () => { if (active !== c.id && open.includes(c.id)) { active = c.id; unread.delete(c.id); layout(); } });
+  $(".close", root).onclick = () => hide(c.id);
+  $(".export", root).onclick = () => {
+    const a = make("a");
+    a.href = URL.createObjectURL(new Blob([c.messages.map(m => `## ${m.role}\n\n${m.content}`).join("\n\n")], { type: "text/markdown" }));
+    a.download = (c.title.replace(/[^\p{L}\p{N} _-]/gu, "") || "chat") + ".md";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  v.feed.onscroll = () => v.stick = v.feed.scrollHeight - v.feed.scrollTop - v.feed.clientHeight < 40;
+  v.feed.onclick = e => { if (e.target.matches(".copycode")) copy(e.target.closest(".code").querySelector("pre").textContent, e.target); };
+  const addFiles = async files => {
+    for (const f of [...files].filter(f => f.type.startsWith("image/"))) {
+      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+      v.images.push(url);
     }
+    drawThumbs(v);
+  };
+  $(".attach", root).onclick = () => file.click();
+  file.onchange = () => { addFiles(file.files); file.value = ""; };
+  v.input.onpaste = e => addFiles(e.clipboardData.files);
+  root.ondragover = e => e.preventDefault();
+  root.ondrop = e => { e.preventDefault(); addFiles(e.dataTransfer.files); };
+  v.input.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!runs.has(c.id)) submit(c, v); } };
+  v.send.onclick = () => runs.has(c.id) ? runs.get(c.id).abort() : submit(c, v);
+  setBusy(c, v);
+  return v;
+}
+function drawThumbs(v) {
+  v.thumbs.replaceChildren(...v.images.map((u, i) => { const img = make("img"); img.src = u; img.title = "Click to remove"; img.onclick = () => { v.images.splice(i, 1); drawThumbs(v); }; return img; }));
+}
+function setBusy(c, v) { v.send.textContent = runs.has(c.id) ? "Stop" : "Send"; }
 
-    function addBubble(role, text, images = []) {
-      const div = document.createElement("div");
-      div.className = `msg ${role}`;
-      div.textContent = text;
-      if (images.length) {
-        const thumbs = document.createElement("div");
-        thumbs.className = "thumbs";
-        for (const b64 of images) {
-          const img = document.createElement("img");
-          img.src = `data:image/*;base64,${b64}`;
-          thumbs.appendChild(img);
-        }
-        div.appendChild(thumbs);
-      }
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
-      return div;
+/* ---------- rendering ---------- */
+function messageNode(c, m) {
+  const d = make("div", "msg " + m.role);
+  if (m.role === "user") {
+    d.textContent = m.content;
+    (m.images || []).forEach(u => { const i = make("img"); i.src = u; d.append(i); });
+    return d;
+  }
+  if (m.thinking) { const t = make("details", "think"); t.open = !!m.thinkOpen; t.ontoggle = () => m.thinkOpen = t.open; t.append(make("summary", "", "Reasoning"), make("div", "", m.thinking)); d.append(t); }
+  const body = make("div", "md");
+  body.innerHTML = markdown(m.content);
+  if (m.pending && !m.content) body.textContent = m.thinking ? "Thinking…" : "Waiting for the model…";
+  d.append(body);
+  if (m.error) d.append(make("div", "err", "Error: " + m.error));
+  if (!m.pending) {
+    const meta = make("div", "meta", m.stats || ""), cp = make("button", "icon", "Copy");
+    cp.onclick = () => copy(m.content, cp); meta.append(cp);
+    if (m === c.messages.at(-1)) { const re = make("button", "icon", "Regenerate"); re.onclick = () => { if (!runs.has(c.id) && c.model) { c.messages.pop(); generate(c); } }; meta.append(re); }
+    d.append(meta);
+  }
+  return d;
+}
+function renderFeed(c) {
+  const v = views.get(c.id); if (!v) return;
+  const top = v.feed.scrollTop;
+  v.feed.replaceChildren(...(c.messages.length ? c.messages.map(m => messageNode(c, m)) : [make("div", "empty", "New channel ready. Ask anything.")]));
+  v.feed.scrollTop = v.stick ? v.feed.scrollHeight : top;
+}
+function updateLast(c) {
+  const v = views.get(c.id); if (!v?.feed.lastChild) return;
+  const top = v.feed.scrollTop;
+  v.feed.lastChild.replaceWith(messageNode(c, c.messages.at(-1)));
+  v.feed.scrollTop = v.stick ? v.feed.scrollHeight : top;
+}
+
+/* ---------- chat ---------- */
+function submit(c, v) {
+  const text = v.input.value.trim();
+  if (!text && !v.images.length) return;
+  if (!c.model) { $("#conn").textContent = "Scan and pick a model first."; return; }
+  c.messages.push({ role: "user", content: text, images: v.images });
+  if (c.title === "New chat") c.title = (text || "Image chat").slice(0, 40);
+  v.images = []; v.input.value = ""; v.stick = true; drawThumbs(v);
+  generate(c);
+}
+function payload(c) {
+  const out = c.system.trim() ? [{ role: "system", content: c.system }] : [];
+  c.messages.forEach((m, i) => {
+    const next = c.messages[i + 1];
+    if (m.role === "user" && next && !next.content) return;   // skip failed turns
+    if (m.role === "assistant" && !m.content) return;
+    const x = { role: m.role, content: m.content };
+    if (m.images?.length) x.images = m.images.map(u => u.slice(u.indexOf(",") + 1));
+    out.push(x);
+  });
+  return out;
+}
+async function generate(c) {
+  const body = JSON.stringify({ model: c.model, messages: payload(c), stream: true, options: { temperature: c.temp } });
+  const reply = { role: "assistant", content: "", thinking: "", pending: true };
+  const ctl = new AbortController(), t0 = performance.now();
+  let first = 0, frame = 0, finished = false;
+  c.messages.push(reply); c.updated = Date.now(); runs.set(c.id, ctl); save(c);
+  renderFeed(c); sidebar();
+  const v = views.get(c.id); if (v) setBusy(c, v);
+  const paint = () => { frame ||= setTimeout(() => { frame = 0; updateLast(c); }, 60); };
+  const handle = line => {
+    if (!line.trim()) return;
+    const k = JSON.parse(line);
+    if (k.error) throw new Error(k.error);
+    const { content = "", thinking = "" } = k.message || {};
+    if ((content || thinking) && !first) first = performance.now();
+    reply.content += content; reply.thinking += thinking;
+    if (k.done) {
+      finished = true;
+      const speed = k.eval_count && k.eval_duration ? ` · ${(k.eval_count / (k.eval_duration / 1e9)).toFixed(1)} tok/s` : "";
+      reply.stats = `first token ${(((first || performance.now()) - t0) / 1000).toFixed(2)}s · total ${((performance.now() - t0) / 1000).toFixed(2)}s${speed}`;
     }
-
-    async function loadModels() {
-      setState("ENUMERATING...", false);
-      try {
-        const res = await fetch(`${cleanBase()}/api/tags`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const models = (data.models || []).map(m => m.name);
-        modelSelect.innerHTML = models.length
-          ? models.map(n => `<option value="${n}">${n}</option>`).join("")
-          : `<option value="">NO MODELS FOUND</option>`;
-        setState(`ONLINE (${models.length} MODELS)`, models.length > 0);
-      } catch (err) {
-        setState(`LINK ERROR: ${err.message}`, false);
-      }
+    paint();
+  };
+  try {
+    const r = await fetch(base() + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body, signal: ctl.signal });
+    if (!r.ok) throw new Error((await r.text()) || "HTTP " + r.status);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      buf += done ? dec.decode() : dec.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop();
+      lines.forEach(handle);
+      if (done) break;
     }
-
-    function fileToBase64Raw(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const result = String(reader.result || "");
-          resolve(result.includes(",") ? result.split(",")[1] : result);
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+    handle(buf);
+    if (!finished) throw new Error("Stream ended early; the reply may be incomplete.");
+  } catch (e) {
+    if (e.name === "AbortError") reply.stats = "stopped";
+    else reply.error = e.message;
+  } finally {
+    clearTimeout(frame);
+    reply.pending = false;
+    runs.delete(c.id);
+    if (chats.includes(c)) {
+      if (active !== c.id) unread.add(c.id);
+      save(c); updateLast(c); sidebar();
+      const now = views.get(c.id); if (now) setBusy(c, now);
     }
+  }
+}
 
-    imageInput.addEventListener("change", async () => {
-      pendingImages = [];
-      previewEl.innerHTML = "";
-      for (const file of Array.from(imageInput.files || [])) {
-        const b64 = await fileToBase64Raw(file);
-        pendingImages.push(b64);
-        const img = document.createElement("img");
-        img.src = `data:${file.type};base64,${b64}`;
-        previewEl.appendChild(img);
-      }
-    });
-
-    async function sendMessage() {
-      const content = promptEl.value.trim();
-      const model = modelSelect.value;
-      if (!model) return alert("Select or scan an Ollama model first.");
-      if (!content && !pendingImages.length) return;
-
-      const images = [...pendingImages];
-      const msg = { role: "user", content: content || "(image)", ...(images.length ? { images } : {}) };
-      history.push(msg);
-      addBubble("user", msg.content, images);
-
-      promptEl.value = "";
-      imageInput.value = "";
-      pendingImages = [];
-      previewEl.innerHTML = "";
-
-      const assistantBubble = addBubble("assistant", "");
-      let assistantText = "";
-      let chunkCount = 0;
-      const t0 = performance.now();
-
-      activeController = new AbortController();
-      sendBtn.disabled = true;
-      stopBtn.disabled = false;
-      chunksEl.textContent = "0";
-      latencyEl.textContent = "...";
-      setState("STREAMING...", true);
-
-      try {
-        const res = await fetch(`${cleanBase()}/api/chat`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: activeController.signal,
-          body: JSON.stringify({ model, messages: history, stream: true })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const line of lines) {
-            if (!line.trim()) continue;
-            const chunk = JSON.parse(line);
-            if (chunk.message?.content) {
-              assistantText += chunk.message.content;
-              assistantBubble.textContent = assistantText;
-              chunkCount += 1;
-              chunksEl.textContent = String(chunkCount);
-              chatEl.scrollTop = chatEl.scrollHeight;
-            }
-          }
-        }
-
-        history.push({ role: "assistant", content: assistantText });
-        latencyEl.textContent = `${((performance.now() - t0) / 1000).toFixed(2)}s`;
-        setState("COMPLETE", true);
-      } catch (err) {
-        if (err.name === "AbortError") {
-          history.push({ role: "assistant", content: assistantText });
-          setState("ABORTED BY OPERATOR", false);
-        } else {
-          assistantBubble.textContent = `ERR: ${err.message}`;
-          setState("FAULT", false);
-        }
-      } finally {
-        activeController = null;
-        sendBtn.disabled = false;
-        stopBtn.disabled = true;
-      }
-    }
-
-    document.getElementById("refreshBtn").addEventListener("click", loadModels);
-    stopBtn.addEventListener("click", () => activeController?.abort());
-    document.getElementById("clearBtn").addEventListener("click", () => {
-      history.length = 0;
-      chatEl.innerHTML = "";
-      chunksEl.textContent = "0";
-      latencyEl.textContent = "--";
-      setState("MEMORY WIPED", false);
-    });
-    sendBtn.addEventListener("click", sendMessage);
-    promptEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
-    });
-
-    loadModels();
-  </script>
+/* ---------- start ---------- */
+$("#newBtn").onclick = newChat;
+$("#scan").onclick = scan;
+$("#host").onchange = scan;
+document.addEventListener("keydown", e => { if (e.altKey && e.code === "KeyN") { e.preventDefault(); newChat(); } });
+addEventListener("beforeunload", e => { if (runs.size) { e.preventDefault(); e.returnValue = ""; } });
+(async () => {
+  try { $("#host").value = localStorage.getItem("orion.host") || $("#host").value; } catch {}
+  db = await openDB();
+  chats = (await loadAll()).sort((a, b) => b.updated - a.updated);
+  chats.forEach(c => c.messages.forEach(m => { if (m.pending) { m.pending = false; m.stats = "interrupted"; } }));
+  await scan();
+  chats.length ? show(chats[0].id) : newChat();
+})();
+</script>
 </body>
 </html>
